@@ -5,3 +5,5 @@ matplotlib
 pillow
 ipykernel
 nbconvert
+eccodes
+scipy
