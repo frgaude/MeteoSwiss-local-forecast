@@ -195,7 +195,7 @@ def run_time(run):
 def solar_position(times, lat, lon):
     """Solar zenith and azimuth (degrees) — NOAA approximation, ~0.5° accurate."""
     t = pd.DatetimeIndex(times).tz_convert("UTC")
-    doy = t.dayofyear.values
+    doy = t.day_of_year.values
     hour = t.hour.values + t.minute.values / 60
     g = 2 * np.pi / 365 * (doy - 1 + (hour - 12) / 24)
     eqtime = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)

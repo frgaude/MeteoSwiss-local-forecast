@@ -13,3 +13,4 @@ firmware/**/secrets.h
 # PlatformIO build output and generated editor settings
 firmware/.pio/
 firmware/.vscode/
+.pytest_cache/
