@@ -1,2 +1,5 @@
 date,estimate_kwh,actual_kwh,ratio_actual_estimate,run,note
 2026-10-25,3.0,5.89,1.96,202610252100,"heavy overcast and rain; sunny spell ~14:30-16:30 (inverter peak ~5.1 kW, model hourly peak 0.47 kW)"
+2026-10-26,15.9,12.15,0.76,202610262100,"broken cloud, spiky (peak ~3.7 kW 09:45); inverter total; no grid export, battery 5->62%; model high 10-12h and 14-16h"
+2026-10-27,29.5,32.72,1.11,202610272100,"mostly sunny after ~10:30 (hazy/broken before); inverter total; battery full 12:40 then grid export; plateau ~5.9 kW 12-14h vs model hourly peak 4.76 kW"
+2026-10-28,13.9,11.93,0.86,202610282300,"grey morning, sunny spells 12:30-14:30 (spikes ~4.2 kW); inverter total; model close until 14h, too high 14-17h (clouded over earlier than forecast)"
