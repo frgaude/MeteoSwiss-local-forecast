@@ -89,6 +89,19 @@ pushed to GitHub is used from the next round; restart the app after changing
 To try it on a PC: `python nas/publish.py --once` (pushes with git's own
 credentials when `GITHUB_TOKEN` is not set).
 
+## Wind GRIB for NavimetriX
+
+`grib.py` writes `site/leman_icon-ch1.grb2.bz2`: 10 m wind, hourly max gust
+and sea-level pressure over Lake Geneva (46.15–46.60 N, 6.05–7.00 E, 0.01°
+grid), +0 to +33 h, from the control member of the newest complete
+ICON-CH1-EPS run (~1 km, every 3 h). ICON's triangular grid is interpolated
+to the regular grid sailing apps read. The NAS runs it after `render.py` in
+each round, so it is served at
+`https://frgaude.github.io/MeteoSwiss-local-forecast/leman_icon-ch1.grb2.bz2`
+(`grib.json` gives the run). A run is ~300 MB to download, so the result is
+cached in `data/grib/` and only rebuilt for a new run. If it fails, the
+screens are published anyway ("grib failed" in the logs).
+
 ## Notes
 
 - Snowfall is not published: it is estimated from forecast precipitation and the
