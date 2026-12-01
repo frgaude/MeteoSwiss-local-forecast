@@ -102,6 +102,16 @@ each round, so it is served at
 cached in `data/grib/` and only rebuilt for a new run. If it fails, the
 screens are published anyway ("grib failed" in the logs).
 
+## Lutry station log
+
+`obs.py` appends one row per NAS round to `data/obs/lutry.csv`, published as
+`obs_lutry.csv`: the last hour measured at WindSpots station CHVD19 (Lutry -
+Port du Vieux-Stand: mean, min, max, max gust, direction, latest value) next
+to the forecasts for the nearest hour: ICON-CH1 at the station (from the
+GRIB) and the MeteoSwiss local forecast for Lutry (the Boat screen). WindSpots
+only serves the last hour, so there is one row every 3 hours. If the log is
+missing on the NAS, it starts again from the copy on Pages.
+
 ## Notes
 
 - Snowfall is not published: it is estimated from forecast precipitation and the

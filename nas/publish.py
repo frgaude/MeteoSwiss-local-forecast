@@ -10,7 +10,9 @@ once at :52 of the same hour. Each round:
 1. pull main, so code changes go live without touching the NAS
 2. render.py → site/ (checks MeteoSwiss for a new run, fetches WindSpots and SLF),
    then grib.py → site/leman_icon-ch1.grb2.bz2 (ICON-CH1 wind for NavimetriX;
-   a failure there is logged and the screens are published anyway)
+   a failure there is logged and the screens are published anyway), then
+   obs.py → site/obs_lutry.csv (wind measured at Lutry port vs the forecasts
+   for that hour; also never stops the round)
 3. force-push site/ as a single commit to the gh-pages branch, which Pages
    serves at https://frgaude.github.io/MeteoSwiss-local-forecast/ (one commit,
    so the repository does not grow by ~1.5 MB an hour)
@@ -95,6 +97,10 @@ def publish():
         subprocess.run([sys.executable, "grib.py", "site"], cwd=REPO, check=True, timeout=1500)
     except Exception as e:
         log(f"grib failed: {e}")
+    try:    # Lutry station vs forecasts (needs boat.json and the GRIB, so after both)
+        subprocess.run([sys.executable, "obs.py", "site"], cwd=REPO, check=True, timeout=120)
+    except Exception as e:
+        log(f"obs failed: {e}")
     open(os.path.join(SITE, ".nojekyll"), "w").close()   # serve the files as they are
     git("init", "-q", "-b", "gh-pages", cwd=SITE)
     git("add", "-A", cwd=SITE)

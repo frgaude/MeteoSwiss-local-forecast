@@ -146,3 +146,15 @@ Describe all data as forecasts (e.g. "forecast for now", not "current").
 - Firmware runs on the T5 (flashed 23 Oct 2026 over native USB, COM14):
   downloads, display and button all work. Wakes at HH:40 (sleeps ≥ 5 min
   after a fetch), retries after 10 min on failure.
+
+- Wind GRIB for NavimetriX (1 Dec 2026): `grib.py` (NAS, after render.py)
+  publishes `leman_icon-ch1.grb2.bz2`, ICON-CH1-EPS control regridded to
+  0.01° over the lake. NavimetriX imports local files only: no URL, and a
+  file dropped into its GribFiles folder is ignored (tested); the user's
+  laptop downloads it with a systemd user timer.
+- Lutry station log (started 1 Dec 2026): `obs.py` → `obs_lutry.csv`, one row
+  per round, measured hour at CHVD19 vs ICON-CH1 and the local forecast.
+  WindSpots `stationdata.json` only returns data with `duration=1` (longer
+  durations came back empty or failed, 1 Dec 2026). Mean speed is the plain
+  mean; the direction is the mean vector's. As with the PV check, gather
+  weeks (and windy days) before judging the models.
