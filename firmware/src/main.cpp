@@ -19,6 +19,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <WiFiMulti.h>
 #include <driver/rtc_io.h>
 #include <esp_timer.h>
 #include <rom/rtc.h>
@@ -28,7 +29,7 @@
 
 #include "epd_driver.h"
 #include "utilities.h"
-#include "secrets.h"  // WIFI_SSID, WIFI_PASSWORD, BASE_URL (copy secrets.h.example)
+#include "secrets.h"  // WIFI_NETWORKS, BASE_URL (copy secrets.h.example)
 
 const char *VIEWS[] = {"home", "boat", "chalet", "mountain"};
 const int N_VIEWS = sizeof(VIEWS) / sizeof(VIEWS[0]);
@@ -48,9 +49,16 @@ static std::atomic<uint32_t> presses{0};  // added by the button timer task
 
 static bool wifi_connect() {
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  static const struct {
+    const char *ssid, *password;
+  } NETWORKS[] = WIFI_NETWORKS;
+  WiFiMulti multi;
+  for (const auto &n : NETWORKS) {
+    if (*n.ssid) multi.addAP(n.ssid, n.password);
+  }
+  // each run() scans, then tries the strongest known network
   for (uint32_t t0 = millis(); millis() - t0 < 20000; delay(200)) {
-    if (WiFi.status() == WL_CONNECTED) return true;
+    if (multi.run() == WL_CONNECTED) return true;
   }
   Serial.println("Wi-Fi: no connection");
   return false;
@@ -124,6 +132,53 @@ static void stamp(const char *what) {
   Serial.printf("%6lu ms  %s\n", millis(), what);
 }
 
+// Battery charge in %, from the voltage (typical single LiPo cell, at rest).
+// Reads high while USB is charging the cell. Call with the panel powered (the
+// voltage divider is on its rail) and Wi-Fi off (GPIO14 is on ADC2).
+static int battery_percent() {
+  delay(20);  // let the divider settle
+  uint32_t sum = 0;
+  for (int i = 0; i < 32; i++) sum += analogReadMilliVolts(BATT_PIN);
+  int mv = sum / 32 * 2;  // 1:2 divider
+  static const int MV[] = {3300, 3600, 3700, 3750, 3790, 3830, 3870, 3920, 3980, 4060, 4150};
+  int i = 0;  // MV[i] is i * 10 %
+  while (i < 10 && mv >= MV[i + 1]) i++;
+  int pct = i == 10 ? 100 : mv <= MV[0] ? 0 : 10 * i + 10 * (mv - MV[i]) / (MV[i + 1] - MV[i]);
+  Serial.printf("battery: %d mV, %d %%\n", mv, pct);
+  return pct;
+}
+
+// Battery icon and percentage in the upper right corner of the frame buffer,
+// above the header text of every screen.
+static void draw_battery(int pct) {
+  // 5×7 glyphs for 0-9 and %, one byte per row, bit 4 = left column
+  static const uint8_t GLYPHS[11][7] = {
+      {14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14},     {14, 17, 1, 2, 4, 8, 31},
+      {31, 2, 4, 2, 1, 17, 14},     {2, 6, 10, 18, 31, 2, 2},    {31, 16, 30, 1, 1, 17, 14},
+      {6, 8, 16, 30, 17, 17, 14},   {31, 1, 2, 4, 8, 8, 8},      {14, 17, 17, 14, 17, 17, 14},
+      {14, 17, 17, 15, 1, 2, 12},   {24, 25, 2, 4, 8, 19, 3}};
+  const int RIGHT = EPD_WIDTH - 16, TOP = 3, BODY_W = 30, H = 14, SCALE = 2;
+  const int x = RIGHT - BODY_W - 3;  // 3 px for the terminal
+  epd_draw_rect(x, TOP, BODY_W, H, 0, fb);
+  epd_draw_rect(x + 1, TOP + 1, BODY_W - 2, H - 2, 0, fb);
+  epd_fill_rect(x + BODY_W, TOP + 4, 3, H - 8, 0, fb);
+  epd_fill_rect(x + 3, TOP + 3, (BODY_W - 6) * pct / 100, H - 6, 0, fb);
+
+  char text[8];
+  int n = snprintf(text, sizeof(text), "%d%%", pct);
+  int left = x - 6 - n * 6 * SCALE;
+  for (int c = 0; c < n; c++) {
+    const uint8_t *g = GLYPHS[text[c] == '%' ? 10 : text[c] - '0'];
+    for (int row = 0; row < 7; row++) {
+      for (int col = 0; col < 5; col++) {
+        if (g[row] & (16 >> col)) {
+          epd_fill_rect(left + (c * 6 + col) * SCALE, TOP + row * SCALE, SCALE, SCALE, 0, fb);
+        }
+      }
+    }
+  }
+}
+
 // Full refresh every time (no partial updates, which LilyGO warns leave
 // ghosting): clear by flashing black/white `clear_cycles` times, then draw.
 // The driver's epd_clear() does 4 cycles (~1.2 s); fewer flash less but may
@@ -131,6 +186,7 @@ static void stamp(const char *what) {
 static void draw(int clear_cycles) {
   epd_poweron();
   stamp("panel powered on");
+  draw_battery(battery_percent());
   epd_clear_area_cycles(epd_full_screen(), clear_cycles, 50);
   stamp(clear_cycles == FULL_CLEAR_CYCLES ? "cleared (full)" : "cleared (light)");
   epd_draw_grayscale_image(epd_full_screen(), fb);
